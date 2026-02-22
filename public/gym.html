@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS GYM - Pro Management</title>
+    <!-- Icons -->
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --sidebar: #1a1a2e;
+            --bg: #f4f7fe;
+            --white: #ffffff;
+            --text-dark: #2d3436;
+            --success: #00b894;
+            --danger: #d63031;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--bg); min-height: 100vh; overflow-x: hidden; display: flex; }
+        .hidden { display: none !important; }
+
+        /* --- Login Screen --- */
+        #login-page {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--sidebar); display: flex; align-items: center; justify-content: center;
+            z-index: 9999;
+        }
+        .login-card {
+            background: var(--white); padding: 40px; border-radius: 20px;
+            width: 380px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .login-card h1 { color: var(--primary); margin-bottom: 10px; font-size: 28px; }
+        .login-card input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 10px; outline: none; }
+        .login-btn { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .login-btn:hover { background: #5b4bc4; }
+
+        /* --- Main Layout --- */
+        #main-app { display: none; width: 100%; }
+        .sidebar { width: 260px; background: var(--sidebar); color: white; padding: 25px; position: fixed; height: 100%; }
+        .logo { font-size: 24px; font-weight: bold; letter-spacing: 2px; margin-bottom: 40px; display: block; color: #a29bfe; }
+        .nav-links { list-style: none; }
+        .nav-links li { margin-bottom: 12px; }
+        .nav-links a { color: #b2bec3; text-decoration: none; padding: 12px 15px; display: flex; align-items: center; border-radius: 10px; transition: 0.3s; }
+        .nav-links a.active, .nav-links a:hover { background: var(--primary); color: white; box-shadow: 0 4px 15px rgba(108, 92, 231, 0.3); }
+        .nav-links i { margin-right: 15px; font-size: 20px; }
+
+        .main-content { margin-left: 260px; width: calc(100% - 260px); padding: 30px; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
+
+        /* Dashboard Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border-left: 5px solid var(--primary); }
+        .stat-card h3 { font-size: 13px; color: #888; margin-bottom: 10px; text-transform: uppercase; }
+        .stat-card h2 { font-size: 32px; color: var(--text-dark); }
+
+        /* Tables & Forms */
+        .view-section { animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .input-group { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #e0e0e0; border-radius: 10px; outline: none; }
+        .btn-action { padding: 12px 25px; background: var(--primary); color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { text-align: left; background: #f8f9fa; padding: 15px; font-size: 13px; color: #636e72; }
+        td { padding: 15px; border-bottom: 1px solid #f1f2f6; font-size: 14px; }
+        .badge { padding: 5px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; background: #e1f5fe; color: #03a9f4; }
+        .btn-del { color: var(--danger); background: none; border: none; font-size: 20px; cursor: pointer; }
+
+        /* Search Box */
+        .search-container { position: relative; width: 300px; }
+        .search-container input { padding-left: 40px; margin-bottom: 0; }
+        .search-container i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #888; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. LOGIN SCREEN -->
+    <div id="login-page">
+        <div class="login-card">
+            <h1>NEXUS GYM</h1>
+            <p style="margin-bottom: 25px; color: #636e72;">Management Login</p>
+            <input type="text" id="user" placeholder="Username">
+            <input type="password" id="pass" placeholder="Password">
+            <button class="login-btn" onclick="checkLogin()">LOGIN TO SYSTEM</button>
+            <p id="err" style="color: red; margin-top: 15px; font-size: 13px; display: none;">Wrong details! Hint: gym / 456</p>
+        </div>
+    </div>
+
+    <!-- 2. MAIN APP -->
+    <div id="main-app">
+        <aside class="sidebar">
+            <span class="logo">NEXUS GYM</span>
+            <ul class="nav-links">
+                <li><a href="#" id="n-dash" class="active" onclick="showView('v-dash', 'n-dash')"><i class='bx bxs-dashboard'></i> Dashboard</a></li>
+                <li><a href="#" id="n-mem" onclick="showView('v-mem', 'n-mem')"><i class='bx bxs-user-plus'></i> Members</a></li>
+                <li><a href="#" id="n-att" onclick="showView('v-att', 'n-att')"><i class='bx bxs-calendar-check'></i> Attendance</a></li>
+                <li><a href="#" onclick="location.reload()" style="color: #ff7675; margin-top: 30px;"><i class='bx bx-log-out'></i> Logout</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header>
+                <h1 id="v-title">Dashboard Overview</h1>
+                <div id="status" style="color:green; font-weight:bold; font-size:12px;">Firebase Connected ●</div>
+            </header>
+
+            <!-- VIEW 1: DASHBOARD -->
+            <div id="v-dash" class="view-section">
+                <div class="stats-grid">
+                    <div class="stat-card"><h3>TOTAL MEMBERS</h3><h2 id="total-count">0</h2></div>
+                    <div class="stat-card"><h3>MONTHLY INCOME</h3><h2 id="total-income">Rs. 0</h2></div>
+                    <div class="stat-card"><h3>ACTIVE NOW</h3><h2 style="color: #00b894;" id="active-count">0</h2></div>
+                </div>
+                <div class="container">
+                    <h3>Recent Registrations</h3>
+                    <table id="recent-table">
+                        <thead><tr><th>Name</th><th>Plan</th><th>Joined Date</th></tr></thead>
+                        <tbody id="dash-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- VIEW 2: MEMBERS MANAGEMENT -->
+            <div id="v-mem" class="view-section hidden">
+                <div class="container" style="margin-bottom: 25px;">
+                    <h3>Register New Member</h3><br>
+                    <div class="input-group">
+                        <input type="text" id="m-name" placeholder="Full Name">
+                        <input type="text" id="m-phone" placeholder="Phone Number">
+                        <select id="m-plan">
+                            <option value="Monthly - Rs. 3000">Monthly - Rs. 3000</option>
+                            <option value="Yearly - Rs. 30000">Yearly - Rs. 30000</option>
+                        </select>
+                        <input type="number" id="m-amount" placeholder="Amount Paid (Rs.)">
+                    </div>
+                    <button class="btn-action" onclick="addMember()">REGISTER MEMBER</button>
+                </div>
+                <div class="container">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <h3>Members List</h3>
+                        <div class="search-container">
+                            <i class='bx bx-search'></i>
+                            <input type="text" id="m-search" placeholder="Search by name..." oninput="searchMembers()">
+                        </div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Name</th><th>Phone</th><th>Plan</th><th>Action</th></tr></thead>
+                        <tbody id="mem-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- VIEW 3: ATTENDANCE & PAYMENTS -->
+            <div id="v-att" class="view-section hidden">
+                <div class="container">
+                    <h3>Attendance Tracker</h3><br>
+                    <table>
+                        <thead><tr><th>Student Name</th><th>Mark Attendance</th><th>Payment Status</th></tr></thead>
+                        <tbody id="att-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- FIREBASE & LOGIC -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCeOyuGg8tcJ-biAPwhF5qHb7JRhuF36vk",
+            authDomain: "kesa-ff9cf.firebaseapp.com",
+            projectId: "kesa-ff9cf",
+            storageBucket: "kesa-ff9cf.firebasestorage.app",
+            messagingSenderId: "819396425481",
+            appId: "1:819396425481:web:1961b3ab0690829ac305d8"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let allData = [];
+
+        // --- Auth Login ---
+        window.checkLogin = () => {
+            const u = document.getElementById('user').value;
+            const p = document.getElementById('pass').value;
+            if(u === "gym" && p === "456") {
+                document.getElementById('login-page').classList.add('hidden');
+                document.getElementById('main-app').style.display = "block";
+            } else {
+                document.getElementById('err').style.display = "block";
+            }
+        };
+
+        // --- Navigation ---
+        window.showView = (vId, nId) => {
+            document.querySelectorAll('.view-section').forEach(v => v.classList.add('hidden'));
+            document.getElementById(vId).classList.remove('hidden');
+            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+            document.getElementById(nId).classList.add('active');
+            const titles = { 'v-dash': 'Dashboard Overview', 'v-mem': 'Members Management', 'v-att': 'Attendance Tracker' };
+            document.getElementById('v-title').innerText = titles[vId];
+        };
+
+        // --- Add Member ---
+        window.addMember = async () => {
+            const name = document.getElementById('m-name').value;
+            const phone = document.getElementById('m-phone').value;
+            const plan = document.getElementById('m-plan').value;
+            const amount = document.getElementById('m-amount').value;
+
+            if(!name || !amount) return alert("Fill details!");
+
+            try {
+                await addDoc(collection(db, "gym_members"), {
+                    name, phone, plan, amount: Number(amount),
+                    date: new Date().toLocaleDateString(),
+                    isPresent: false,
+                    timestamp: new Date()
+                });
+                alert("Member Added Successfully!");
+                document.querySelectorAll('#v-mem input').forEach(i => i.value = "");
+            } catch(e) { console.log(e); }
+        };
+
+        window.deleteMember = async (id) => {
+            if(confirm("Delete this member?")) await deleteDoc(doc(db, "gym_members", id));
+        };
+
+        window.toggleAttendance = async (id, val) => {
+            await updateDoc(doc(db, "gym_members", id), { isPresent: val });
+        };
+
+        // --- Real-time Data ---
+        const q = query(collection(db, "gym_members"), orderBy("timestamp", "desc"));
+        onSnapshot(q, (snapshot) => {
+            const dashTbody = document.getElementById('dash-tbody');
+            const memTbody = document.getElementById('mem-tbody');
+            const attTbody = document.getElementById('att-tbody');
+            
+            dashTbody.innerHTML = ""; memTbody.innerHTML = ""; attTbody.innerHTML = "";
+            allData = [];
+            let totalIncome = 0; let active = 0;
+
+            snapshot.forEach((doc) => {
+                const m = doc.data(); m.id = doc.id;
+                allData.push(m);
+                totalIncome += m.amount;
+                if(m.isPresent) active++;
+
+                // Dashboard Recent
+                if(allData.length <= 5) dashTbody.innerHTML += `<tr><td>${m.name}</td><td>${m.plan}</td><td>${m.date}</td></tr>`;
+
+                // Members List
+                memTbody.innerHTML += `<tr><td>${m.name}</td><td>${m.phone}</td><td><span class="badge">${m.plan}</span></td><td><button class="btn-del" onclick="deleteMember('${m.id}')"><i class='bx bxs-trash'></i></button></td></tr>`;
+
+                // Attendance
+                attTbody.innerHTML += `<tr><td>${m.name}</td><td><input type="checkbox" ${m.isPresent ? 'checked' : ''} onchange="toggleAttendance('${m.id}', this.checked)"></td><td><span class="badge" style="background:#4cd137; color:white">PAID</span></td></tr>`;
+            });
+
+            document.getElementById('total-count').innerText = allData.length;
+            document.getElementById('total-income').innerText = "Rs. " + totalIncome.toLocaleString();
+            document.getElementById('active-count').innerText = active;
+        });
+
+        // Search
+        window.searchMembers = () => {
+            const term = document.getElementById('m-search').value.toLowerCase();
+            const memTbody = document.getElementById('mem-tbody');
+            memTbody.innerHTML = "";
+            allData.forEach(m => {
+                if(m.name.toLowerCase().includes(term)) {
+                    memTbody.innerHTML += `<tr><td>${m.name}</td><td>${m.phone}</td><td><span class="badge">${m.plan}</span></td><td><button class="btn-del" onclick="deleteMember('${m.id}')"><i class='bx bxs-trash'></i></button></td></tr>`;
+                }
+            });
+        };
+    </script>
+</body>
+</html>
